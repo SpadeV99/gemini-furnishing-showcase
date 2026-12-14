@@ -1,0 +1,36 @@
+:root {
+  /* Typography */
+  --font-display: 'Oswald', sans-serif;
+  --font-script: 'Pacifico', cursive;
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Core Surfaces & Ink */
+  --ink: #121212;
+  --ink-soft: #2B2B29;
+  --hq-ink: #191B20;
+  --text: #201D18;
+  --stone: #8A8578;
+  --ivory: #FAF8F4;
+  --ivory-deep: #F0EBDF;
+  --line: #E3DDCC;
+  --line-dark: rgba(250, 248, 244, 0.14);
+
+  /* Signature Gemini Accents */
+  --brass: #F2A71B;
+  --brass-deep: #C77E0A;
+  --brass-light: rgba(242, 167, 27, 0.14);
+
+  /* Semantic Status Colors */
+  --moss: #14B8A6;
+  --moss-light: rgba(20, 184, 166, 0.12);
+  --wine: #B23A2E;
+  --wine-light: rgba(178, 58, 46, 0.12);
+
+  /* Geometry */
+  --radius: 4px;
+
+  /* Layout */
+  --container: 1240px;
+  --header-h: 72px;
+}
