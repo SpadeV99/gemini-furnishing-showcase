@@ -318,17 +318,33 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
         {/* Right: Warm Ivory Precision Sign-In Panel */}
         <main className="admin-split-login__form-side">
           <div className="admin-split-login__form-box">
-            <div style={{ marginBottom: 28 }}>
+            <div style={{ marginBottom: 22 }}>
               <span className="tracked" style={{ color: 'var(--brass-deep)', display: 'block', marginBottom: 6 }}>
                 Authorized Staff Only
               </span>
               <h2 className="display-title" style={{ fontSize: 32, color: 'var(--ink)' }}>
                 Staff <em>Sign In</em>
               </h2>
-              <p style={{ fontSize: 13.5, color: '#5C564B', margin: '8px 0 0' }}>
-                Enter your Gemini Furnishing staff credentials to publish or update live
-                installations.
+            </div>
+
+            <div className="admin-warning-banner" role="alert">
+              <div className="admin-warning-banner__head">
+                <ShieldAlert size={15} />
+                <span>Warning · Restricted Access</span>
+              </div>
+              <p className="admin-warning-banner__text">
+                This portal is strictly for authorized Gemini Furnishing personnel.
+                Unauthorized access attempts, probing, or credential misuse are prohibited and
+                monitored.
               </p>
+              <button
+                type="button"
+                className="admin-warning-banner__link"
+                onClick={onNavigateHome}
+              >
+                <ArrowLeft size={12} />
+                <span>Return to Public Showcase</span>
+              </button>
             </div>
 
             {authError && <div className="admin-alert admin-alert--err">{authError}</div>}
@@ -392,14 +408,6 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 {!authLoading && <ArrowRight size={15} />}
               </button>
             </form>
-
-            <div className="admin-split-login__footnote">
-              <ShieldAlert size={14} color="#C77E0A" style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>
-                Restricted system. Write permissions are enforced via Supabase Row Level
-                Security.
-              </span>
-            </div>
           </div>
         </main>
       </div>
