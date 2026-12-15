@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import {
   ShieldAlert,
   ArrowLeft,
+  ArrowRight,
   LogOut,
   Upload,
   Pin,
@@ -13,6 +14,8 @@ import {
   Copy,
   Database,
   FolderOpen,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GEMINI_BRANCHES } from '../data/branches';
@@ -66,6 +69,7 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   // Login form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
@@ -246,86 +250,158 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     );
   }
 
-  /* 1. Restricted Staff Login Gate */
+  /* 1. Editorial Split Staff Login Gate */
   if (!session) {
     return (
-      <div className="admin-login-page">
-        <div className="admin-login-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22 }}>
-            <img
-              src="/gemini-logo.jpg"
-              alt="Gemini Furnishing Logo"
-              className="brand-lockup__logo"
-              style={{ width: 50, height: 50 }}
-            />
-            <div>
-              <div className="brand-script" style={{ fontSize: 26, color: 'var(--ink)', lineHeight: 1.05 }}>
-                Gemini
+      <div className="admin-split-login">
+        {/* Left: Full-bleed Architectural Visual Panel */}
+        <aside className="admin-split-login__visual">
+          <img
+            src="/images/hero-interior.jpg"
+            alt="Gemini Furnishing Architectural Interior"
+            className="admin-split-login__bg"
+          />
+          <div className="admin-split-login__scrim" aria-hidden="true" />
+
+          <div className="admin-split-login__visual-inner">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              <div className="brand-lockup">
+                <img
+                  src="/gemini-logo.jpg"
+                  alt="Gemini Furnishing Logo"
+                  className="brand-lockup__logo"
+                />
+                <span className="brand-lockup__text">
+                  <span className="brand-script brand-lockup__script">Gemini</span>
+                  <span className="brand-lockup__sub">Furnishing</span>
+                </span>
               </div>
-              <div className="tracked" style={{ color: 'var(--stone)', marginTop: 2 }}>
-                Admin &amp; Portfolio Portal
+
+              <button
+                type="button"
+                className="admin-visual-back"
+                onClick={onNavigateHome}
+              >
+                <ArrowLeft size={13} />
+                <span>Public Site</span>
+              </button>
+            </div>
+
+            <div className="admin-split-login__visual-bottom">
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                <span className="hero-editorial__line" aria-hidden="true" />
+                <span className="tracked" style={{ color: 'var(--brass)' }}>
+                  Internal Operations Portal
+                </span>
+              </div>
+
+              <h1 className="display-title" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)', color: 'var(--ivory)', marginBottom: 14 }}>
+                Portfolio &amp; Branch
+                <br />
+                <em>Command</em>
+              </h1>
+
+              <p style={{ fontSize: 14, color: 'rgba(250,248,244,0.72)', maxWidth: 420, margin: '0 0 28px' }}>
+                Manage completed Gemini Furnishing ceiling, fluted wall, UV marble, and turnkey
+                installations across all three Northern Luzon branches.
+              </p>
+
+              <div className="admin-split-login__branches">
+                <span className="mono">01 ABULUG</span>
+                <span className="mono">02 TUGUEGARAO</span>
+                <span className="mono">03 TABUK</span>
               </div>
             </div>
           </div>
+        </aside>
 
-          <div className="admin-security-box">
-            <div className="admin-security-box__head">
-              <ShieldAlert size={14} />
-              <span>Restricted System · Authorized Staff Only</span>
+        {/* Right: Warm Ivory Precision Sign-In Panel */}
+        <main className="admin-split-login__form-side">
+          <div className="admin-split-login__form-box">
+            <div style={{ marginBottom: 28 }}>
+              <span className="tracked" style={{ color: 'var(--brass-deep)', display: 'block', marginBottom: 6 }}>
+                Authorized Staff Only
+              </span>
+              <h2 className="display-title" style={{ fontSize: 32, color: 'var(--ink)' }}>
+                Staff <em>Sign In</em>
+              </h2>
+              <p style={{ fontSize: 13.5, color: '#5C564B', margin: '8px 0 0' }}>
+                Enter your Gemini Furnishing staff credentials to publish or update live
+                installations.
+              </p>
             </div>
-            <p className="admin-security-box__text">
-              This portal is reserved exclusively for authorized Gemini Furnishing staff. All
-              write operations require verified Supabase authentication.
-            </p>
-            <button
-              type="button"
-              className="admin-return-btn"
-              onClick={onNavigateHome}
-            >
-              <ArrowLeft size={12} />
-              <span>Return to Public Showcase</span>
-            </button>
+
+            {authError && <div className="admin-alert admin-alert--err">{authError}</div>}
+
+            <form onSubmit={handleLogin} style={{ display: 'grid', gap: 18 }}>
+              <div className="field">
+                <label htmlFor="admin-email">Staff Email</label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="admin@geminifurnishing.ph"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="admin-password">Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    style={{ width: '100%', paddingRight: 42 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--stone)',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      padding: 4,
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={authLoading}
+                style={{ width: '100%', marginTop: 6, padding: '14px 20px' }}
+              >
+                <span>{authLoading ? 'Authenticating...' : 'Sign In to Portal'}</span>
+                {!authLoading && <ArrowRight size={15} />}
+              </button>
+            </form>
+
+            <div className="admin-split-login__footnote">
+              <ShieldAlert size={14} color="#C77E0A" style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>
+                Restricted system. Write permissions are enforced via Supabase Row Level
+                Security.
+              </span>
+            </div>
           </div>
-
-          {authError && <div className="admin-alert admin-alert--err">{authError}</div>}
-
-          <form onSubmit={handleLogin} style={{ display: 'grid', gap: 16 }}>
-            <div className="field">
-              <label htmlFor="admin-email">Staff Email</label>
-              <input
-                id="admin-email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="admin@geminifurnishing.ph"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-password">Password</label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={authLoading}
-              style={{ width: '100%', marginTop: 4 }}
-            >
-              {authLoading ? 'Authenticating...' : 'Sign In to Portal'}
-            </button>
-          </form>
-        </div>
+        </main>
       </div>
     );
   }
