@@ -1,4 +1,4 @@
-import { MapPin, Phone, MessageCircle, ArrowUpRight } from 'lucide-react';
+import { MapPin, Phone, MessageCircle, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { GEMINI_BRANCHES } from '../data/branches';
 
 interface FooterProps {
@@ -7,41 +7,53 @@ interface FooterProps {
 
 export function Footer({ onOpenConsultation }: FooterProps) {
   return (
-    <footer id="showrooms" className="site-footer">
-      <div className="container">
-        <div className="footer-grid">
-          <div>
-            <a href="#top" className="brand-lockup" style={{ marginBottom: 16 }}>
-              <img
-                src="/gemini-logo.jpg"
-                alt="Gemini Furnishing Logo"
-                className="brand-lockup__logo"
-              />
-              <span className="brand-lockup__text">
-                <span className="brand-script brand-lockup__script">Gemini</span>
-                <span className="brand-lockup__sub">Furnishing</span>
-              </span>
-            </a>
-            <p
-              style={{
-                fontSize: 13.5,
-                color: 'rgba(250, 248, 244, 0.7)',
-                maxWidth: 320,
-                margin: '0 0 20px',
-              }}
-            >
-              We supply, design, and install precision PVC ceiling panels, Quadro fluted walls,
-              high-gloss UV marble boards, and galvanized metal framing across Northern Luzon.
-            </p>
-            <button type="button" className="btn btn--brass btn--sm" onClick={onOpenConsultation}>
-              <span>Book Consultation</span>
-              <ArrowUpRight size={14} />
-            </button>
+    <footer id="showrooms" className="site-footer site-footer--editorial">
+      <div className="site-footer__bg" aria-hidden="true">
+        <img
+          src="/images/hero-interior.jpg"
+          alt=""
+        />
+        <div className="site-footer__scrim" />
+      </div>
+
+      <div className="container site-footer__content">
+        {/* Dramatic Editorial CTA Header */}
+        <div className="site-footer__hero">
+          <div className="site-footer__eyebrow">
+            <span className="hero-editorial__line" aria-hidden="true" />
+            <span className="tracked" style={{ color: 'var(--brass)' }}>
+              Start Your Project
+            </span>
           </div>
 
-          {GEMINI_BRANCHES.map((branch) => (
-            <div key={branch.id}>
-              <h3 className="footer-col__title">{branch.name}</h3>
+          <h2 className="display-title site-footer__title">
+            Have a Space in <em>Mind?</em>
+          </h2>
+
+          <p className="site-footer__lead">
+            Tell us about your ceiling, wall, or complete-house renovation and our nearest
+            branch team will assist you directly on Messenger.
+          </p>
+
+          <button type="button" className="btn btn--brass" onClick={onOpenConsultation}>
+            <span>Book Consultation</span>
+            <ArrowRight size={15} />
+          </button>
+        </div>
+
+        {/* 3-Branch Architectural Strip */}
+        <div className="site-footer__branches">
+          {GEMINI_BRANCHES.map((branch, idx) => (
+            <div key={branch.id} className="site-footer__branch-card">
+              <div className="site-footer__branch-head">
+                <span className="mono" style={{ fontSize: 11, color: 'var(--brass)' }}>
+                  0{idx + 1}
+                </span>
+                <h3 className="footer-col__title" style={{ margin: 0 }}>
+                  {branch.name}
+                </h3>
+              </div>
+
               <ul className="footer-list">
                 <li style={{ display: 'flex', gap: 8 }}>
                   <MapPin size={14} color="#F2A71B" style={{ flexShrink: 0, marginTop: 3 }} />
@@ -59,19 +71,12 @@ export function Footer({ onOpenConsultation }: FooterProps) {
                       .join(' · ')}
                   </span>
                 </li>
-                <li>
+                <li style={{ paddingTop: 4 }}>
                   <a
                     href={branch.messengerUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mono"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      fontSize: 12,
-                      color: 'var(--brass)',
-                    }}
+                    className="mono site-footer__msg-link"
                   >
                     <MessageCircle size={13} />
                     <span>Message {branch.name}</span>
@@ -83,9 +88,29 @@ export function Footer({ onOpenConsultation }: FooterProps) {
           ))}
         </div>
 
+        {/* Clean Bottom Bar */}
         <div className="footer-bottom">
-          <span>© 2026 Gemini Furnishing · Abulug · Tuguegarao · Tabuk. All rights reserved.</span>
-          <span className="mono">SUPPLY · DESIGN · INSTALL</span>
+          <a href="#top" className="brand-lockup" aria-label="Back to top">
+            <img
+              src="/gemini-logo.jpg"
+              alt="Gemini Furnishing Logo"
+              className="brand-lockup__logo"
+              style={{ width: 34, height: 34 }}
+            />
+            <span className="brand-lockup__text">
+              <span className="brand-script" style={{ fontSize: 18, color: 'var(--brass)', lineHeight: 1 }}>
+                Gemini
+              </span>
+              <span className="brand-lockup__sub" style={{ fontSize: 9 }}>
+                Furnishing
+              </span>
+            </span>
+          </a>
+
+          <span>© 2026 Gemini Furnishing · All work completed in-house.</span>
+          <span className="mono" style={{ color: 'rgba(250,248,244,0.68)' }}>
+            ABULUG · TUGUEGARAO · TABUK
+          </span>
         </div>
       </div>
     </footer>
