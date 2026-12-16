@@ -7,11 +7,15 @@ import {
   MessageCircle,
   ExternalLink,
   ArrowUpRight,
+  Navigation,
+  Map as MapIcon,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { GEMINI_BRANCHES } from '../data/branches';
 
 export function ConsultationSection() {
   const [selectedBranchId, setSelectedBranchId] = useState(GEMINI_BRANCHES[0].id);
+  const [showMap, setShowMap] = useState(false);
 
   const activeBranch =
     GEMINI_BRANCHES.find((b) => b.id === selectedBranchId) ?? GEMINI_BRANCHES[0];
@@ -29,31 +33,58 @@ export function ConsultationSection() {
             </h2>
             <p className="section-header__subtitle">
               Choose your nearest Gemini Furnishing branch below to message our team directly
-              on Facebook Messenger for site measurement, design advice, and sample viewing.
+              on Facebook Messenger or get turn-by-turn showroom directions.
             </p>
           </div>
         </div>
 
         <div className="consultation-split">
-          {/* Left 50%: Direct Inquiries / Branch Showroom & Desk */}
+          {/* Left 50%: Direct Inquiries / Branch Showroom & Interactive Map */}
           <aside className="consultation-showroom">
             <div className="consultation-showroom__media">
-              <img
-                src="/images/pkg-wall-combined.jpg"
-                alt={`Gemini Furnishing ${activeBranch.name}`}
-              />
-              <div className="consultation-showroom__scrim" aria-hidden="true" />
-              <div className="consultation-showroom__heading">
-                <span className="tracked" style={{ color: 'var(--brass)', display: 'block' }}>
-                  Direct Inquiries · {activeBranch.region}
-                </span>
-                <h3
-                  className="display-title"
-                  style={{ fontSize: 30, color: 'var(--ivory)', marginTop: 4 }}
-                >
-                  {activeBranch.name} <em>Desk</em>
-                </h3>
-              </div>
+              {showMap ? (
+                <iframe
+                  title={`Google Map for Gemini Furnishing ${activeBranch.name}`}
+                  src={activeBranch.mapsEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 0,
+                    filter: 'contrast(1.04) saturate(0.9)',
+                  }}
+                />
+              ) : (
+                <>
+                  <img
+                    src="/images/pkg-wall-combined.jpg"
+                    alt={`Gemini Furnishing ${activeBranch.name}`}
+                  />
+                  <div className="consultation-showroom__scrim" aria-hidden="true" />
+                  <div className="consultation-showroom__heading">
+                    <span className="tracked" style={{ color: 'var(--brass)', display: 'block' }}>
+                      Direct Inquiries · {activeBranch.region}
+                    </span>
+                    <h3
+                      className="display-title"
+                      style={{ fontSize: 30, color: 'var(--ivory)', marginTop: 4 }}
+                    >
+                      {activeBranch.name} <em>Desk</em>
+                    </h3>
+                  </div>
+                </>
+              )}
+
+              <button
+                type="button"
+                className="showroom-map-toggle"
+                onClick={() => setShowMap((prev) => !prev)}
+                aria-pressed={showMap}
+              >
+                {showMap ? <ImageIcon size={13} /> : <MapIcon size={13} />}
+                <span>{showMap ? 'Showroom Photo' : 'Interactive Map'}</span>
+              </button>
             </div>
 
             <div
@@ -170,55 +201,71 @@ export function ConsultationSection() {
                   gap: 12,
                 }}
               >
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <Clock size={15} color="#F2A71B" />
-                  <span className="mono" style={{ fontSize: 12, color: 'rgba(250,248,244,0.82)' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <Clock size={14} color="#F2A71B" />
+                  <span className="mono" style={{ fontSize: 11.5, color: 'rgba(250,248,244,0.82)' }}>
                     {activeBranch.hours}
                   </span>
                 </div>
 
-                <a
-                  href={activeBranch.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mono"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    fontSize: 11.5,
-                    color: 'var(--brass)',
-                  }}
-                >
-                  <span>Facebook Page</span>
-                  <ExternalLink size={12} />
-                </a>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
+                  <a
+                    href={activeBranch.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 11.5,
+                      color: 'var(--moss)',
+                    }}
+                  >
+                    <Navigation size={12} />
+                    <span>Directions</span>
+                  </a>
+
+                  <a
+                    href={activeBranch.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 11.5,
+                      color: 'var(--brass)',
+                    }}
+                  >
+                    <span>Facebook</span>
+                    <ExternalLink size={12} />
+                  </a>
+                </div>
               </div>
             </div>
           </aside>
 
-          {/* Right 50%: Direct Messenger Branch Launcher (No Form Friction) */}
+          {/* Right 50%: Direct Messenger Branch Launcher + One-Tap Directions */}
           <div className="consultation-form-wrap" style={{ gap: 16 }}>
             <div style={{ marginBottom: 4 }}>
               <span className="tracked" style={{ display: 'block', marginBottom: 6 }}>
-                Instant Messenger Consultation
+                Instant Messenger &amp; Directions
               </span>
               <h3 className="display-title" style={{ fontSize: 28, color: 'var(--ink)' }}>
                 Message Your <em>Nearest</em> Branch
               </h3>
               <p style={{ margin: '8px 0 0', fontSize: 14, color: '#524D43' }}>
-                Tap any branch below to open Facebook Messenger directly with our showroom
-                coordinators.
+                Tap Messenger to chat directly with our showroom team, or open Google Maps for
+                turn-by-turn directions to any branch.
               </p>
             </div>
 
             <div style={{ display: 'grid', gap: 14 }}>
               {GEMINI_BRANCHES.map((branch, idx) => (
-                <a
+                <div
                   key={branch.id}
-                  href={branch.messengerUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   onMouseEnter={() => setSelectedBranchId(branch.id)}
                   className="branch-messenger-card"
                 >
@@ -250,12 +297,31 @@ export function ConsultationSection() {
                     </div>
                   </div>
 
-                  <span className="branch-messenger-card__cta">
-                    <MessageCircle size={15} />
-                    <span>Messenger</span>
-                    <ArrowUpRight size={14} />
-                  </span>
-                </a>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                    <a
+                      href={branch.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="branch-directions-btn"
+                      title={`Get Google Maps directions to ${branch.name}`}
+                      aria-label={`Get Google Maps directions to ${branch.name}`}
+                    >
+                      <Navigation size={14} />
+                      <span>Map</span>
+                    </a>
+
+                    <a
+                      href={branch.messengerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="branch-messenger-card__cta"
+                    >
+                      <MessageCircle size={15} />
+                      <span>Messenger</span>
+                      <ArrowUpRight size={14} />
+                    </a>
+                  </div>
+                </div>
               ))}
             </div>
           </div>

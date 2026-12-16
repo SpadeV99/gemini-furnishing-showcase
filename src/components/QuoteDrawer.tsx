@@ -1,4 +1,4 @@
-import { X, MessageCircle, MapPin, ArrowUpRight } from 'lucide-react';
+import { X, MessageCircle, MapPin, ArrowUpRight, Navigation } from 'lucide-react';
 import { GEMINI_BRANCHES } from '../data/branches';
 import type { InstallationPackage } from '../data/catalog';
 
@@ -65,13 +65,7 @@ export function QuoteDrawer({ open, selectedPackage, onClose }: QuoteDrawerProps
           )}
 
           {GEMINI_BRANCHES.map((branch, idx) => (
-            <a
-              key={branch.id}
-              href={branch.messengerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="branch-messenger-card"
-            >
+            <div key={branch.id} className="branch-messenger-card">
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                   <span className="mono" style={{ fontSize: 11, color: 'var(--brass-deep)', fontWeight: 600 }}>
@@ -95,12 +89,29 @@ export function QuoteDrawer({ open, selectedPackage, onClose }: QuoteDrawerProps
                 </div>
               </div>
 
-              <span className="branch-messenger-card__cta">
-                <MessageCircle size={14} />
-                <span>Message</span>
-                <ArrowUpRight size={13} />
-              </span>
-            </a>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <a
+                  href={branch.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="branch-directions-btn"
+                  title={`Directions to ${branch.name}`}
+                >
+                  <Navigation size={13} />
+                  <span>Map</span>
+                </a>
+                <a
+                  href={branch.messengerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="branch-messenger-card__cta"
+                >
+                  <MessageCircle size={14} />
+                  <span>Message</span>
+                  <ArrowUpRight size={13} />
+                </a>
+              </div>
+            </div>
           ))}
         </div>
       </div>

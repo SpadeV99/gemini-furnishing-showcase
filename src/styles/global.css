@@ -2013,6 +2013,55 @@ a {
   color: var(--ink);
 }
 
+.showroom-map-toggle {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background-color: rgba(18, 18, 18, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(242, 167, 27, 0.48);
+  border-radius: var(--radius);
+  color: var(--ivory);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.showroom-map-toggle:hover {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+.branch-directions-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 12px;
+  background-color: var(--ivory-deep);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.branch-directions-btn:hover {
+  border-color: var(--ink);
+  background-color: var(--ivory);
+}
+
 /* Hidden Admin Portal (/geminifurnishing) */
 .admin-login-page {
   min-height: 100vh;

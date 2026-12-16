@@ -9,6 +9,8 @@ export interface GeminiBranch {
   hours: string;
   facebookUrl: string;
   messengerUrl: string;
+  mapsUrl: string;
+  mapsEmbedUrl: string;
   instagramUrl?: string;
   isConfigured: boolean;
 }
@@ -30,6 +32,10 @@ export const GEMINI_BRANCHES: GeminiBranch[] = [
     hours: 'Open Daily · Online & Showroom Inquiries',
     facebookUrl: 'https://www.facebook.com/profile.php?id=100093064846083',
     messengerUrl: 'https://m.me/115538318221255',
+    mapsUrl:
+      'https://www.google.com/maps/dir/?api=1&destination=Libertad+Elementary+School,+Libertad,+Abulug,+Cagayan,+Philippines',
+    mapsEmbedUrl:
+      'https://maps.google.com/maps?q=Libertad+Elementary+School,+Abulug,+Cagayan,+Philippines&t=&z=16&ie=UTF8&iwloc=&output=embed',
     instagramUrl: 'https://www.instagram.com/gemini_furnishing',
     isConfigured: true,
   },
@@ -48,6 +54,10 @@ export const GEMINI_BRANCHES: GeminiBranch[] = [
     hours: 'Open Daily · Online & Showroom Inquiries',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61563277952548',
     messengerUrl: 'https://m.me/61563277952548',
+    mapsUrl:
+      'https://www.google.com/maps/dir/?api=1&destination=147+J.+Carag+St,+Maharlika+Highway,+Brgy.+Leonarda,+Tuguegarao+City,+Philippines',
+    mapsEmbedUrl:
+      'https://maps.google.com/maps?q=J.+Carag+St,+Brgy.+Leonarda,+Tuguegarao+City,+Cagayan,+Philippines&t=&z=16&ie=UTF8&iwloc=&output=embed',
     isConfigured: true,
   },
   {
@@ -64,6 +74,10 @@ export const GEMINI_BRANCHES: GeminiBranch[] = [
     hours: 'Mon – Sat · 08:00 – 17:00 (Closed Sundays)',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61574587798317',
     messengerUrl: 'https://m.me/61574587798317',
+    mapsUrl:
+      'https://www.google.com/maps/dir/?api=1&destination=Bulanao,+Tabuk+City,+Kalinga,+Philippines',
+    mapsEmbedUrl:
+      'https://maps.google.com/maps?q=Bulanao,+Tabuk+City,+Kalinga,+Philippines&t=&z=15&ie=UTF8&iwloc=&output=embed',
     isConfigured: true,
   },
 ];

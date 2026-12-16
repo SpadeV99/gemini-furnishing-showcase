@@ -1,4 +1,4 @@
-import { MapPin, Phone, MessageCircle, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { MapPin, Phone, MessageCircle, ArrowRight, ArrowUpRight, Navigation } from 'lucide-react';
 import { GEMINI_BRANCHES } from '../data/branches';
 
 interface FooterProps {
@@ -71,7 +71,7 @@ export function Footer({ onOpenConsultation }: FooterProps) {
                       .join(' · ')}
                   </span>
                 </li>
-                <li style={{ paddingTop: 4 }}>
+                <li style={{ paddingTop: 4, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                   <a
                     href={branch.messengerUrl}
                     target="_blank"
@@ -81,6 +81,22 @@ export function Footer({ onOpenConsultation }: FooterProps) {
                     <MessageCircle size={13} />
                     <span>Message {branch.name}</span>
                     <ArrowUpRight size={12} />
+                  </a>
+                  <a
+                    href={branch.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mono"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 12,
+                      color: 'var(--moss)',
+                    }}
+                  >
+                    <Navigation size={12} />
+                    <span>Directions</span>
                   </a>
                 </li>
               </ul>
