@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { PackagesSection } from './components/PackagesSection';
@@ -6,12 +6,15 @@ import { GallerySection } from './components/GallerySection';
 import { ConsultationSection } from './components/ConsultationSection';
 import { Footer } from './components/Footer';
 import { QuoteDrawer } from './components/QuoteDrawer';
-import { AdminPortal } from './components/AdminPortal';
 import {
   type InstallationPackage,
   type ShowcaseProject,
 } from './data/catalog';
 import { fetchGeminiProjects } from './lib/geminiProjects';
+
+const AdminPortal = lazy(() =>
+  import('./components/AdminPortal').then((m) => ({ default: m.AdminPortal }))
+);
 
 function isAdminPath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, '').toLowerCase();
@@ -54,7 +57,19 @@ export function App() {
   }, [pathname]);
 
   if (isAdminPath(pathname)) {
-    return <AdminPortal onNavigateHome={() => navigateTo('/')} />;
+    return (
+      <Suspense
+        fallback={
+          <div className="admin-login-page">
+            <div className="mono" style={{ color: 'rgba(250,248,244,0.65)', fontSize: 13 }}>
+              Loading Admin Portal...
+            </div>
+          </div>
+        }
+      >
+        <AdminPortal onNavigateHome={() => navigateTo('/')} />
+      </Suspense>
+    );
   }
 
   const handleOpenGeneralConsultation = () => {
