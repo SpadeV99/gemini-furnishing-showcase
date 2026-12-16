@@ -10,13 +10,14 @@ export interface GeminiProjectRecord {
   location: string | null;
   area_sqm: string | null;
   image_url: string | null;
+  before_image_url: string | null;
   is_pinned: boolean;
   completed_date: string | null;
   sort_order: number;
   created_at: string;
 }
 
-export interface NewGeminiProjectInput {
+export interface GeminiProjectInput {
   title: string;
   description: string;
   category: string;
@@ -24,6 +25,7 @@ export interface NewGeminiProjectInput {
   location: string;
   area_sqm: string;
   image_url: string;
+  before_image_url: string;
   is_pinned: boolean;
   completed_date: string | null;
 }
@@ -34,9 +36,12 @@ function mapToShowcase(row: GeminiProjectRecord): ShowcaseProject {
     title: row.title || 'Gemini Architectural Installation',
     location: row.location?.trim() || row.branch || 'Northern Luzon',
     system: (row.category || 'PVC & Wall System').toUpperCase(),
-    area: row.area_sqm?.trim() || (row.completed_date ? `Completed ${row.completed_date}` : 'Turnkey Fit-Out'),
+    area:
+      row.area_sqm?.trim() ||
+      (row.completed_date ? `Completed ${row.completed_date}` : 'Turnkey Fit-Out'),
     duration: row.is_pinned ? 'Flagship' : row.branch || 'Certified Crew',
     image: row.image_url || '/images/hero-interior.jpg',
+    beforeImage: row.before_image_url || undefined,
     story: row.description || undefined,
   };
 }
@@ -58,7 +63,7 @@ export async function fetchGeminiProjects(): Promise<{
       .order('is_pinned', { ascending: false })
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(50);
 
     if (error) {
       const missing =
@@ -96,24 +101,44 @@ export async function uploadGeminiProjectImage(file: File): Promise<string> {
   return data.publicUrl;
 }
 
+function buildPayload(input: GeminiProjectInput) {
+  return {
+    title: input.title.trim(),
+    description: input.description.trim() || null,
+    category: input.category,
+    branch: input.branch,
+    location: input.location.trim() || null,
+    area_sqm: input.area_sqm.trim() || null,
+    image_url: input.image_url.trim() || null,
+    before_image_url: input.before_image_url.trim() || null,
+    is_pinned: input.is_pinned,
+    completed_date: input.completed_date || null,
+  };
+}
+
 export async function createGeminiProject(
-  input: NewGeminiProjectInput
+  input: GeminiProjectInput
 ): Promise<GeminiProjectRecord> {
   const { data, error } = await supabase
     .from('gemini_projects')
-    .insert([
-      {
-        title: input.title.trim(),
-        description: input.description.trim() || null,
-        category: input.category,
-        branch: input.branch,
-        location: input.location.trim() || null,
-        area_sqm: input.area_sqm.trim() || null,
-        image_url: input.image_url.trim() || null,
-        is_pinned: input.is_pinned,
-        completed_date: input.completed_date || null,
-      },
-    ])
+    .insert([buildPayload(input)])
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as GeminiProjectRecord;
+}
+
+export async function updateGeminiProject(
+  id: string,
+  input: GeminiProjectInput
+): Promise<GeminiProjectRecord> {
+  const { data, error } = await supabase
+    .from('gemini_projects')
+    .update(buildPayload(input))
+    .eq('id', id)
     .select()
     .single();
 

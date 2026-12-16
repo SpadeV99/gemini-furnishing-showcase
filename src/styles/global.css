@@ -2306,6 +2306,58 @@ a {
   object-fit: cover;
 }
 
+.admin-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.admin-kpi-card {
+  background-color: var(--ivory);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-kpi-card__val {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gallery-ba-pill {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  background-color: rgba(18, 18, 18, 0.86);
+  backdrop-filter: blur(6px);
+  color: var(--brass);
+  border: 1px solid rgba(242, 167, 27, 0.55);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.gallery-ba-pill:hover {
+  background-color: var(--brass);
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .admin-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

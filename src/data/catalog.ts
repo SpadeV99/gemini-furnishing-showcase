@@ -50,6 +50,7 @@ export interface ShowcaseProject {
   area: string;
   duration: string;
   image: string;
+  beforeImage?: string;
   story?: string;
 }
 

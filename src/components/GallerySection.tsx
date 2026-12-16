@@ -29,6 +29,7 @@ export function GallerySection({
   const [activeIdx, setActiveIdx] = useState(0);
   const [sliderPos, setSliderPos] = useState(50);
   const [spaceFilter, setSpaceFilter] = useState<'All' | 'Residential' | 'Commercial'>('All');
+  const [showingBeforeIds, setShowingBeforeIds] = useState<Record<string, boolean>>({});
 
   const visibleSets = BEFORE_AFTER_SETS.filter((s) =>
     spaceFilter === 'All' ? true : s.spaceType === spaceFilter
@@ -366,55 +367,73 @@ export function GallerySection({
             </div>
           ) : (
             <div className="gallery-grid">
-              {projects.map((project) => (
-                <article key={project.id} className="gallery-card">
-                  <div className="gallery-card__img">
-                    <img src={project.image} alt={project.title} loading="lazy" />
-                  </div>
-                  <div className="gallery-card__body">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <span
-                        className="tracked"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                      >
-                        <MapPin size={12} color="#C77E0A" />
-                        {project.location}
-                      </span>
-                      <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-soft)' }}>
-                        {project.area} · {project.duration}
-                      </span>
+              {projects.map((project) => {
+                const isBefore = Boolean(project.beforeImage && showingBeforeIds[project.id]);
+                const activeImg = isBefore && project.beforeImage ? project.beforeImage : project.image;
+                return (
+                  <article key={project.id} className="gallery-card">
+                    <div className="gallery-card__img" style={{ position: 'relative' }}>
+                      <img src={activeImg} alt={project.title} loading="lazy" />
+                      {project.beforeImage && (
+                        <button
+                          type="button"
+                          className="gallery-ba-pill"
+                          onClick={() =>
+                            setShowingBeforeIds((prev) => ({
+                              ...prev,
+                              [project.id]: !prev[project.id],
+                            }))
+                          }
+                        >
+                          {isBefore ? 'Viewing: Before · Tap for After' : 'Viewing: After · Tap for Before'}
+                        </button>
+                      )}
                     </div>
-                    <h4
-                      className="display-title"
-                      style={{ fontSize: 20, color: 'var(--ink)', marginBottom: 6 }}
-                    >
-                      {project.title}
-                    </h4>
-                    <p
-                      className="mono"
-                      style={{
-                        margin: 0,
-                        fontSize: 12,
-                        color: 'var(--stone)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Layers size={13} color="#C77E0A" />
-                      <span>{project.system}</span>
-                    </p>
-                  </div>
-                </article>
-              ))}
+                    <div className="gallery-card__body">
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <span
+                          className="tracked"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                        >
+                          <MapPin size={12} color="#C77E0A" />
+                          {project.location}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-soft)' }}>
+                          {project.area} · {project.duration}
+                        </span>
+                      </div>
+                      <h4
+                        className="display-title"
+                        style={{ fontSize: 20, color: 'var(--ink)', marginBottom: 6 }}
+                      >
+                        {project.title}
+                      </h4>
+                      <p
+                        className="mono"
+                        style={{
+                          margin: 0,
+                          fontSize: 12,
+                          color: 'var(--stone)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Layers size={13} color="#C77E0A" />
+                        <span>{project.system}</span>
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>

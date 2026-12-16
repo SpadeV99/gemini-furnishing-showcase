@@ -12,11 +12,15 @@ CREATE TABLE IF NOT EXISTS public.gemini_projects (
   location         TEXT,
   area_sqm         TEXT,
   image_url        TEXT,
+  before_image_url TEXT,
   is_pinned        BOOLEAN DEFAULT false,
   completed_date   DATE,
   sort_order       INT DEFAULT 0,
   created_at       TIMESTAMPTZ DEFAULT now()
 );
+
+ALTER TABLE public.gemini_projects
+  ADD COLUMN IF NOT EXISTS before_image_url TEXT;
 
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.gemini_projects ENABLE ROW LEVEL SECURITY;

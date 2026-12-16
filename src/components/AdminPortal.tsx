@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ChangeEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   ShieldAlert,
@@ -9,6 +9,8 @@ import {
   Pin,
   Trash2,
   Plus,
+  Pencil,
+  X,
   ExternalLink,
   CheckCircle2,
   Copy,
@@ -16,12 +18,15 @@ import {
   FolderOpen,
   Eye,
   EyeOff,
+  Search,
+  Save,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GEMINI_BRANCHES } from '../data/branches';
 import {
   fetchGeminiProjects,
   createGeminiProject,
+  updateGeminiProject,
   deleteGeminiProject,
   togglePinGeminiProject,
   uploadGeminiProjectImage,
@@ -47,11 +52,13 @@ const SCHEMA_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.gemini_projects (
   location TEXT,
   area_sqm TEXT,
   image_url TEXT,
+  before_image_url TEXT,
   is_pinned BOOLEAN DEFAULT false,
   completed_date DATE,
   sort_order INT DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+ALTER TABLE public.gemini_projects ADD COLUMN IF NOT EXISTS before_image_url TEXT;
 ALTER TABLE public.gemini_projects ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Gemini Public Read" ON public.gemini_projects FOR SELECT USING (true);
 CREATE POLICY "Gemini Admin Insert" ON public.gemini_projects FOR INSERT TO authenticated WITH CHECK (true);
@@ -73,13 +80,16 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  // Dashboard state
+  // Dashboard list state
   const [projects, setProjects] = useState<GeminiProjectRecord[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [branchFilter, setBranchFilter] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Create form state
+  // Create / Edit form state
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [branch, setBranch] = useState(GEMINI_BRANCHES[0].name);
   const [category, setCategory] = useState(PROJECT_CATEGORIES[2]);
@@ -88,8 +98,10 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   const [completedDate, setCompletedDate] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [beforeImageUrl, setBeforeImageUrl] = useState('');
   const [isPinned, setIsPinned] = useState(false);
-  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadingAfter, setUploadingAfter] = useState(false);
+  const [uploadingBefore, setUploadingBefore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -125,6 +137,36 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     }
   }, [session]);
 
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setBranch(GEMINI_BRANCHES[0].name);
+    setCategory(PROJECT_CATEGORIES[2]);
+    setLocation('');
+    setAreaSqm('');
+    setCompletedDate('');
+    setDescription('');
+    setImageUrl('');
+    setBeforeImageUrl('');
+    setIsPinned(false);
+  };
+
+  const startEdit = (proj: GeminiProjectRecord) => {
+    setEditingId(proj.id);
+    setTitle(proj.title || '');
+    setBranch(proj.branch || GEMINI_BRANCHES[0].name);
+    setCategory(proj.category || PROJECT_CATEGORIES[2]);
+    setLocation(proj.location || '');
+    setAreaSqm(proj.area_sqm || '');
+    setCompletedDate(proj.completed_date || '');
+    setDescription(proj.description || '');
+    setImageUrl(proj.image_url || '');
+    setBeforeImageUrl(proj.before_image_url || '');
+    setIsPinned(Boolean(proj.is_pinned));
+    setFormMsg(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setAuthLoading(true);
@@ -151,54 +193,69 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     await supabase.auth.signOut();
   };
 
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (
+    e: ChangeEvent<HTMLInputElement>,
+    slot: 'after' | 'before'
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingImg(true);
+    if (slot === 'after') setUploadingAfter(true);
+    else setUploadingBefore(true);
     setFormMsg(null);
+
     try {
       const publicUrl = await uploadGeminiProjectImage(file);
-      setImageUrl(publicUrl);
-      setFormMsg({ type: 'ok', text: 'Photo uploaded to storage.' });
+      if (slot === 'after') {
+        setImageUrl(publicUrl);
+        setFormMsg({ type: 'ok', text: 'Finished (After) photo uploaded.' });
+      } else {
+        setBeforeImageUrl(publicUrl);
+        setFormMsg({ type: 'ok', text: 'Before photo uploaded.' });
+      }
     } catch (err) {
       setFormMsg({
         type: 'err',
         text: err instanceof Error ? err.message : 'Failed to upload image.',
       });
     } finally {
-      setUploadingImg(false);
+      if (slot === 'after') setUploadingAfter(false);
+      else setUploadingBefore(false);
+      e.target.value = '';
     }
   };
 
-  const handleCreateProject = async (e: FormEvent) => {
+  const handleSaveProject = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setFormMsg(null);
+
+    const payload = {
+      title,
+      description,
+      category,
+      branch,
+      location,
+      area_sqm: areaSqm,
+      image_url: imageUrl,
+      before_image_url: beforeImageUrl,
+      is_pinned: isPinned,
+      completed_date: completedDate || null,
+    };
+
     try {
-      await createGeminiProject({
-        title,
-        description,
-        category,
-        branch,
-        location,
-        area_sqm: areaSqm,
-        image_url: imageUrl,
-        is_pinned: isPinned,
-        completed_date: completedDate || null,
-      });
-      setTitle('');
-      setLocation('');
-      setAreaSqm('');
-      setCompletedDate('');
-      setDescription('');
-      setImageUrl('');
-      setIsPinned(false);
-      setFormMsg({ type: 'ok', text: 'Installation published to the live showcase.' });
+      if (editingId) {
+        await updateGeminiProject(editingId, payload);
+        setFormMsg({ type: 'ok', text: 'Installation updated on the live showcase.' });
+      } else {
+        await createGeminiProject(payload);
+        setFormMsg({ type: 'ok', text: 'Installation published to the live showcase.' });
+      }
+      resetForm();
       await loadProjects();
     } catch (err) {
       setFormMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Could not publish installation.',
+        text: err instanceof Error ? err.message : 'Could not save installation.',
       });
     } finally {
       setSaving(false);
@@ -221,6 +278,7 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     if (!window.confirm(`Delete "${proj.title}" from Gemini Furnishing?`)) return;
     try {
       await deleteGeminiProject(proj.id);
+      if (editingId === proj.id) resetForm();
       await loadProjects();
     } catch (err) {
       setFormMsg({
@@ -240,6 +298,30 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     }
   };
 
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return projects.filter((proj) => {
+      const matchesBranch =
+        branchFilter === 'All' || (proj.branch || '').toLowerCase() === branchFilter.toLowerCase();
+      const matchesQuery =
+        !q ||
+        proj.title.toLowerCase().includes(q) ||
+        (proj.category || '').toLowerCase().includes(q) ||
+        (proj.location || '').toLowerCase().includes(q);
+      return matchesBranch && matchesQuery;
+    });
+  }, [projects, branchFilter, searchQuery]);
+
+  const stats = useMemo(() => {
+    const pinnedCount = projects.filter((p) => p.is_pinned).length;
+    const byBranch = GEMINI_BRANCHES.map((b) => ({
+      name: b.name.replace(' Branch', ''),
+      fullName: b.name,
+      count: projects.filter((p) => p.branch === b.name).length,
+    }));
+    return { total: projects.length, pinned: pinnedCount, byBranch };
+  }, [projects]);
+
   if (checkingAuth) {
     return (
       <div className="admin-login-page">
@@ -254,7 +336,6 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   if (!session) {
     return (
       <div className="admin-split-login">
-        {/* Left: Full-bleed Architectural Visual Panel */}
         <aside className="admin-split-login__visual">
           <img
             src="/images/hero-interior.jpg"
@@ -315,7 +396,6 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
           </div>
         </aside>
 
-        {/* Right: Warm Ivory Precision Sign-In Panel */}
         <main className="admin-split-login__form-side">
           <div className="admin-split-login__form-box">
             <div style={{ marginBottom: 22 }}>
@@ -465,7 +545,27 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
         </div>
       </header>
 
-      <main className="container" style={{ paddingTop: 36, paddingBottom: 64 }}>
+      <main className="container" style={{ paddingTop: 28, paddingBottom: 64 }}>
+        {/* Branch KPI Summary Strip */}
+        <div className="admin-kpi-strip">
+          <div className="admin-kpi-card">
+            <span className="tracked">Total Live</span>
+            <strong className="mono admin-kpi-card__val">{stats.total}</strong>
+          </div>
+          <div className="admin-kpi-card">
+            <span className="tracked">Flagship Pinned</span>
+            <strong className="mono admin-kpi-card__val" style={{ color: 'var(--brass-deep)' }}>
+              {stats.pinned}
+            </strong>
+          </div>
+          {stats.byBranch.map((b) => (
+            <div key={b.fullName} className="admin-kpi-card">
+              <span className="tracked">{b.name}</span>
+              <strong className="mono admin-kpi-card__val">{b.count}</strong>
+            </div>
+          ))}
+        </div>
+
         {tableMissing && (
           <div className="admin-setup-banner">
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -488,13 +588,44 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
         )}
 
         <div className="admin-grid">
-          {/* Left: Publish New Installation */}
+          {/* Left: Publish / Edit Installation */}
           <section className="admin-panel">
-            <div style={{ marginBottom: 20 }}>
-              <span className="tracked">Portfolio Manager</span>
-              <h1 className="display-title" style={{ fontSize: 28, marginTop: 4, color: 'var(--ink)' }}>
-                Publish <em>Installation</em>
-              </h1>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginBottom: 20,
+              }}
+            >
+              <div>
+                <span className="tracked">
+                  {editingId ? 'Editing Existing Project' : 'Portfolio Manager'}
+                </span>
+                <h1 className="display-title" style={{ fontSize: 28, marginTop: 4, color: 'var(--ink)' }}>
+                  {editingId ? (
+                    <>
+                      Edit <em>Installation</em>
+                    </>
+                  ) : (
+                    <>
+                      Publish <em>Installation</em>
+                    </>
+                  )}
+                </h1>
+              </div>
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={resetForm}
+                >
+                  <X size={13} />
+                  <span>Cancel Edit</span>
+                </button>
+              )}
             </div>
 
             {formMsg && (
@@ -508,7 +639,7 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
               </div>
             )}
 
-            <form className="form-grid" onSubmit={handleCreateProject}>
+            <form className="form-grid" onSubmit={handleSaveProject}>
               <div className="field field--full">
                 <label htmlFor="p-title">Project Title</label>
                 <input
@@ -583,23 +714,24 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 />
               </div>
 
+              {/* Finished (After) Photo */}
               <div className="field field--full">
-                <label>Installation Photo</label>
+                <label>Finished (After) Installation Photo</label>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   <label className="btn btn--secondary btn--sm" style={{ cursor: 'pointer' }}>
                     <Upload size={14} />
-                    <span>{uploadingImg ? 'Uploading...' : 'Upload Photo'}</span>
+                    <span>{uploadingAfter ? 'Uploading...' : 'Upload After Photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleFileChange}
+                      onChange={(e) => handleImageUpload(e, 'after')}
                       style={{ display: 'none' }}
-                      disabled={uploadingImg}
+                      disabled={uploadingAfter}
                     />
                   </label>
                   <input
                     type="url"
-                    placeholder="Or paste image URL..."
+                    placeholder="Or paste finished photo URL..."
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     style={{ flex: 1, minWidth: 180 }}
@@ -608,8 +740,8 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 {imageUrl && (
                   <div
                     style={{
-                      marginTop: 10,
-                      height: 140,
+                      marginTop: 8,
+                      height: 124,
                       borderRadius: 'var(--radius)',
                       overflow: 'hidden',
                       border: '1px solid var(--line)',
@@ -617,7 +749,49 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                   >
                     <img
                       src={imageUrl}
-                      alt="Preview"
+                      alt="Finished preview"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Optional Before Photo */}
+              <div className="field field--full">
+                <label>Before Photo (Optional — enables Before/After flip on card)</label>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label className="btn btn--outline btn--sm" style={{ cursor: 'pointer' }}>
+                    <Upload size={14} />
+                    <span>{uploadingBefore ? 'Uploading...' : 'Upload Before Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, 'before')}
+                      style={{ display: 'none' }}
+                      disabled={uploadingBefore}
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="Optional before photo URL..."
+                    value={beforeImageUrl}
+                    onChange={(e) => setBeforeImageUrl(e.target.value)}
+                    style={{ flex: 1, minWidth: 180 }}
+                  />
+                </div>
+                {beforeImageUrl && (
+                  <div
+                    style={{
+                      marginTop: 8,
+                      height: 100,
+                      borderRadius: 'var(--radius)',
+                      overflow: 'hidden',
+                      border: '1px solid var(--line)',
+                    }}
+                  >
+                    <img
+                      src={beforeImageUrl}
+                      alt="Before preview"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   </div>
@@ -662,24 +836,30 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 <button
                   type="submit"
                   className="btn btn--primary"
-                  disabled={saving || uploadingImg}
+                  disabled={saving || uploadingAfter || uploadingBefore}
                   style={{ width: '100%' }}
                 >
-                  <Plus size={15} />
-                  <span>{saving ? 'Publishing...' : 'Publish Installation'}</span>
+                  {editingId ? <Save size={15} /> : <Plus size={15} />}
+                  <span>
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                        ? 'Save Changes'
+                        : 'Publish Installation'}
+                  </span>
                 </button>
               </div>
             </form>
           </section>
 
-          {/* Right: Published Installations List */}
+          {/* Right: Published Installations List with Branch Filter + Search + Edit */}
           <section className="admin-panel">
             <div
               style={{
                 display: 'flex',
                 alignItems: 'baseline',
                 justifyContent: 'space-between',
-                marginBottom: 20,
+                marginBottom: 16,
               }}
             >
               <div>
@@ -689,15 +869,44 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 </h2>
               </div>
               <span className="mono" style={{ fontSize: 12, color: 'var(--stone)' }}>
-                {projects.length} TOTAL
+                {filteredProjects.length} / {projects.length}
               </span>
+            </div>
+
+            {/* Branch Filter Strip + Search */}
+            <div style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
+              <div className="filter-strip" role="tablist" aria-label="Filter projects by branch">
+                {['All', ...GEMINI_BRANCHES.map((b) => b.name)].map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={branchFilter === tab}
+                    className={`filter-pill ${branchFilter === tab ? 'filter-pill--active' : ''}`}
+                    onClick={() => setBranchFilter(tab)}
+                    style={{ padding: '6px 11px', fontSize: 11 }}
+                  >
+                    {tab === 'All' ? 'All Branches' : tab.replace(' Branch', '')}
+                  </button>
+                ))}
+              </div>
+
+              <div className="catalog-search" style={{ maxWidth: '100%', flex: '1 1 auto' }}>
+                <Search size={14} />
+                <input
+                  type="text"
+                  placeholder="Search title, system, or town..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
             </div>
 
             {loadingList ? (
               <div className="mono" style={{ fontSize: 13, color: 'var(--stone)', padding: 24 }}>
                 Loading projects...
               </div>
-            ) : projects.length === 0 ? (
+            ) : filteredProjects.length === 0 ? (
               <div
                 style={{
                   padding: '44px 20px',
@@ -709,16 +918,25 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
               >
                 <FolderOpen size={30} color="#8A8578" style={{ margin: '0 auto 10px' }} />
                 <div className="display-title" style={{ fontSize: 19, color: 'var(--ink)' }}>
-                  No Projects Published Yet
+                  {projects.length === 0 ? 'No Projects Published Yet' : 'No Matching Projects'}
                 </div>
                 <p style={{ fontSize: 13, color: 'var(--stone)', margin: '6px 0 0' }}>
-                  Use the form on the left to add your first Gemini Furnishing installation.
+                  {projects.length === 0
+                    ? 'Use the form on the left to add your first Gemini Furnishing installation.'
+                    : 'Try clearing the branch filter or search query.'}
                 </p>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 12 }}>
-                {projects.map((proj) => (
-                  <article key={proj.id} className="admin-project-row">
+                {filteredProjects.map((proj) => (
+                  <article
+                    key={proj.id}
+                    className="admin-project-row"
+                    style={{
+                      borderColor: editingId === proj.id ? 'var(--brass)' : undefined,
+                      boxShadow: editingId === proj.id ? '0 0 0 1px var(--brass)' : undefined,
+                    }}
+                  >
                     <div className="admin-project-row__thumb">
                       <img
                         src={proj.image_url || '/images/hero-interior.jpg'}
@@ -726,9 +944,10 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                       />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <strong style={{ fontSize: 14.5, color: 'var(--ink)' }}>{proj.title}</strong>
                         {proj.is_pinned && <span className="badge badge--brass">Flagship</span>}
+                        {proj.before_image_url && <span className="badge badge--stock">B/A</span>}
                       </div>
                       <div className="mono" style={{ fontSize: 11.5, color: 'var(--stone)', marginTop: 3 }}>
                         {proj.branch || 'Gemini'} · {proj.category}
@@ -738,6 +957,14 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                     </div>
 
                     <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn--light"
+                        title="Edit project"
+                        onClick={() => startEdit(proj)}
+                      >
+                        <Pencil size={14} />
+                      </button>
                       <button
                         type="button"
                         className="icon-btn icon-btn--light"
