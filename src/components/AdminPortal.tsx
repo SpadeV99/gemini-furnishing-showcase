@@ -20,6 +20,10 @@ import {
   EyeOff,
   Search,
   Save,
+  Users,
+  UserPlus,
+  LayoutGrid,
+  ShieldCheck,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GEMINI_BRANCHES } from '../data/branches';
@@ -69,9 +73,22 @@ interface AdminPortalProps {
   onNavigateHome: () => void;
 }
 
+interface StaffAccount {
+  id: string;
+  email: string;
+  fullName: string;
+  branch: string;
+  role: 'super_admin' | 'branch_staff';
+  createdAt: string;
+  lastSignInAt: string | null;
+}
+
+const SUPER_ADMIN_EMAILS = ['admin@geminifurnishing.ph'];
+
 export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [adminTab, setAdminTab] = useState<'projects' | 'staff'>('projects');
 
   // Login form state
   const [email, setEmail] = useState('');
@@ -79,6 +96,17 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+
+  // Super Admin Staff Management state
+  const [staffList, setStaffList] = useState<StaffAccount[]>([]);
+  const [loadingStaff, setLoadingStaff] = useState(false);
+  const [staffFullName, setStaffFullName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffBranch, setStaffBranch] = useState(GEMINI_BRANCHES[0].name);
+  const [staffRole, setStaffRole] = useState<'branch_staff' | 'super_admin'>('branch_staff');
+  const [creatingStaff, setCreatingStaff] = useState(false);
+  const [staffMsg, setStaffMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Dashboard list state
   const [projects, setProjects] = useState<GeminiProjectRecord[]>([]);
@@ -123,6 +151,19 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     };
   }, []);
 
+  const isSuperAdmin = useMemo(() => {
+    if (!session?.user) return false;
+    const uEmail = (session.user.email || '').toLowerCase();
+    const uRole = String(session.user.user_metadata?.role || '').toLowerCase();
+    return uRole === 'super_admin' || SUPER_ADMIN_EMAILS.includes(uEmail);
+  }, [session]);
+
+  const assignedBranch = useMemo(() => {
+    if (!session?.user) return GEMINI_BRANCHES[0].name;
+    const b = String(session.user.user_metadata?.branch || '').trim();
+    return b || GEMINI_BRANCHES[0].name;
+  }, [session]);
+
   const loadProjects = async () => {
     setLoadingList(true);
     const res = await fetchGeminiProjects();
@@ -131,11 +172,107 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
     setLoadingList(false);
   };
 
+  const loadStaffAccounts = async (accessToken: string) => {
+    setLoadingStaff(true);
+    setStaffMsg(null);
+    try {
+      const resp = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = (await resp.json()) as {
+        success?: boolean;
+        users?: StaffAccount[];
+        error?: string;
+      };
+      if (!resp.ok || !data.success) {
+        setStaffMsg({ type: 'err', text: data.error || 'Could not load staff accounts.' });
+      } else {
+        setStaffList(data.users || []);
+      }
+    } catch {
+      setStaffMsg({ type: 'err', text: 'Unable to reach /api/admin/users endpoint.' });
+    } finally {
+      setLoadingStaff(false);
+    }
+  };
+
   useEffect(() => {
     if (session) {
       loadProjects();
+      if (!isSuperAdmin && assignedBranch) {
+        setBranch(assignedBranch);
+        setBranchFilter(assignedBranch);
+      } else if (isSuperAdmin && session.access_token) {
+        loadStaffAccounts(session.access_token);
+      }
     }
-  }, [session]);
+  }, [session, isSuperAdmin, assignedBranch]);
+
+  const handleCreateStaff = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!session?.access_token) return;
+    setCreatingStaff(true);
+    setStaffMsg(null);
+    try {
+      const resp = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          fullName: staffFullName,
+          email: staffEmail,
+          password: staffPassword,
+          branch: staffBranch,
+          role: staffRole,
+        }),
+      });
+      const data = (await resp.json()) as { success?: boolean; error?: string };
+      if (!resp.ok || !data.success) {
+        setStaffMsg({ type: 'err', text: data.error || 'Failed to create staff account.' });
+      } else {
+        setStaffMsg({
+          type: 'ok',
+          text: `Created login for ${staffEmail} (${staffRole === 'super_admin' ? 'Super Admin' : staffBranch}).`,
+        });
+        setStaffFullName('');
+        setStaffEmail('');
+        setStaffPassword('');
+        setStaffRole('branch_staff');
+        await loadStaffAccounts(session.access_token);
+      }
+    } catch {
+      setStaffMsg({ type: 'err', text: 'Network error creating staff account.' });
+    } finally {
+      setCreatingStaff(false);
+    }
+  };
+
+  const handleDeleteStaff = async (account: StaffAccount) => {
+    if (!session?.access_token) return;
+    if (!window.confirm(`Revoke login access for ${account.email}?`)) return;
+    setStaffMsg(null);
+    try {
+      const resp = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ userId: account.id }),
+      });
+      const data = (await resp.json()) as { success?: boolean; error?: string };
+      if (!resp.ok || !data.success) {
+        setStaffMsg({ type: 'err', text: data.error || 'Failed to delete account.' });
+      } else {
+        setStaffMsg({ type: 'ok', text: `Removed account ${account.email}.` });
+        await loadStaffAccounts(session.access_token);
+      }
+    } catch {
+      setStaffMsg({ type: 'err', text: 'Network error removing account.' });
+    }
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -526,6 +663,13 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span
+              className={`badge ${isSuperAdmin ? 'badge--brass' : 'badge--stock'}`}
+              style={{ fontSize: 10.5 }}
+            >
+              <ShieldCheck size={11} />
+              {isSuperAdmin ? 'Super Admin · All Branches' : `${assignedBranch} Staff`}
+            </span>
             <span className="mono" style={{ fontSize: 12, color: 'rgba(250,248,244,0.7)' }}>
               {session.user.email}
             </span>
@@ -546,6 +690,34 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
       </header>
 
       <main className="container" style={{ paddingTop: 28, paddingBottom: 64 }}>
+        {isSuperAdmin && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+            <div className="pkg-tabs" role="tablist" aria-label="Admin portal sections">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === 'projects'}
+                className={`pkg-tab ${adminTab === 'projects' ? 'pkg-tab--active' : ''}`}
+                onClick={() => setAdminTab('projects')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <LayoutGrid size={13} />
+                <span>Portfolio Manager</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === 'staff'}
+                className={`pkg-tab ${adminTab === 'staff' ? 'pkg-tab--active' : ''}`}
+                onClick={() => setAdminTab('staff')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <Users size={13} />
+                <span>Branch Staff Accounts ({staffList.length})</span>
+              </button>
+            </div>
+          </div>
+        )}
         {/* Branch KPI Summary Strip */}
         <div className="admin-kpi-strip">
           <div className="admin-kpi-card">
@@ -587,6 +759,191 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
           </div>
         )}
 
+        {isSuperAdmin && adminTab === 'staff' ? (
+          <div className="admin-grid">
+            {/* Left: Create Branch Staff Account */}
+            <section className="admin-panel">
+              <div style={{ marginBottom: 20 }}>
+                <span className="tracked">Super Admin Provisioning</span>
+                <h1 className="display-title" style={{ fontSize: 28, marginTop: 4, color: 'var(--ink)' }}>
+                  Create <em>Branch Account</em>
+                </h1>
+                <p style={{ fontSize: 13, color: '#524D43', margin: '6px 0 0' }}>
+                  Create a designated login for Abulug, Tuguegarao, or Tabuk staff. They sign
+                  in at the same <code className="mono">/geminifurnishing</code> URL with their
+                  assigned branch scope.
+                </p>
+              </div>
+
+              {staffMsg && (
+                <div
+                  className={`admin-alert ${
+                    staffMsg.type === 'ok' ? 'admin-alert--ok' : 'admin-alert--err'
+                  }`}
+                >
+                  {staffMsg.type === 'ok' && <CheckCircle2 size={15} style={{ flexShrink: 0 }} />}
+                  <span>{staffMsg.text}</span>
+                </div>
+              )}
+
+              <form className="form-grid" onSubmit={handleCreateStaff}>
+                <div className="field field--full">
+                  <label htmlFor="s-name">Staff Full Name</label>
+                  <input
+                    id="s-name"
+                    type="text"
+                    required
+                    placeholder="e.g. Christine — Abulug Coordinator"
+                    value={staffFullName}
+                    onChange={(e) => setStaffFullName(e.target.value)}
+                  />
+                </div>
+
+                <div className="field field--full">
+                  <label htmlFor="s-email">Login Email</label>
+                  <input
+                    id="s-email"
+                    type="email"
+                    required
+                    placeholder="e.g. abulug@geminifurnishing.ph"
+                    value={staffEmail}
+                    onChange={(e) => setStaffEmail(e.target.value)}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="s-branch">Assigned Branch</label>
+                  <select
+                    id="s-branch"
+                    value={staffBranch}
+                    disabled={staffRole === 'super_admin'}
+                    onChange={(e) => setStaffBranch(e.target.value)}
+                  >
+                    {GEMINI_BRANCHES.map((b) => (
+                      <option key={b.id} value={b.name}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="s-role">Access Level</label>
+                  <select
+                    id="s-role"
+                    value={staffRole}
+                    onChange={(e) =>
+                      setStaffRole(e.target.value as 'branch_staff' | 'super_admin')
+                    }
+                  >
+                    <option value="branch_staff">Branch Staff (Designated Branch)</option>
+                    <option value="super_admin">Super Admin (All Branches + Users)</option>
+                  </select>
+                </div>
+
+                <div className="field field--full">
+                  <label htmlFor="s-pass">Initial Password (min 6 chars)</label>
+                  <input
+                    id="s-pass"
+                    type="text"
+                    required
+                    minLength={6}
+                    placeholder="e.g. GeminiAbulug2026!"
+                    value={staffPassword}
+                    onChange={(e) => setStaffPassword(e.target.value)}
+                  />
+                </div>
+
+                <div className="field field--full">
+                  <button
+                    type="submit"
+                    className="btn btn--primary"
+                    disabled={creatingStaff}
+                    style={{ width: '100%' }}
+                  >
+                    <UserPlus size={15} />
+                    <span>{creatingStaff ? 'Creating Account...' : 'Create Staff Login'}</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* Right: Active Gemini Furnishing Accounts */}
+            <section className="admin-panel">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  marginBottom: 18,
+                }}
+              >
+                <div>
+                  <span className="tracked">Active Credentials</span>
+                  <h2 className="display-title" style={{ fontSize: 28, marginTop: 4, color: 'var(--ink)' }}>
+                    Gemini <em>Accounts</em>
+                  </h2>
+                </div>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--stone)' }}>
+                  {staffList.length} ACTIVE
+                </span>
+              </div>
+
+              {loadingStaff ? (
+                <div className="mono" style={{ fontSize: 13, color: 'var(--stone)', padding: 20 }}>
+                  Loading staff accounts...
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {staffList.map((acct) => {
+                    const isSelf = acct.id === session.user.id;
+                    return (
+                      <article key={acct.id} className="admin-project-row">
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <strong style={{ fontSize: 14.5, color: 'var(--ink)' }}>
+                              {acct.fullName || acct.email}
+                            </strong>
+                            <span
+                              className={`badge ${
+                                acct.role === 'super_admin' ? 'badge--brass' : 'badge--stock'
+                              }`}
+                            >
+                              {acct.role === 'super_admin' ? 'Super Admin' : acct.branch}
+                            </span>
+                            {isSelf && (
+                              <span className="mono" style={{ fontSize: 10.5, color: 'var(--stone)' }}>
+                                (You)
+                              </span>
+                            )}
+                          </div>
+                          <div className="mono" style={{ fontSize: 12, color: 'var(--stone)', marginTop: 3 }}>
+                            {acct.email}
+                            {acct.lastSignInAt
+                              ? ` · Last sign-in ${new Date(acct.lastSignInAt).toLocaleDateString()}`
+                              : ' · Never signed in'}
+                          </div>
+                        </div>
+
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--light"
+                            title={`Revoke ${acct.email}`}
+                            onClick={() => handleDeleteStaff(acct)}
+                            style={{ color: 'var(--wine)' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        ) : (
         <div className="admin-grid">
           {/* Left: Publish / Edit Installation */}
           <section className="admin-panel">
@@ -656,7 +1013,8 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
                 <label htmlFor="p-branch">Branch</label>
                 <select
                   id="p-branch"
-                  value={branch}
+                  value={isSuperAdmin ? branch : assignedBranch}
+                  disabled={!isSuperAdmin}
                   onChange={(e) => setBranch(e.target.value)}
                 >
                   {GEMINI_BRANCHES.map((b) => (
@@ -993,6 +1351,7 @@ export function AdminPortal({ onNavigateHome }: AdminPortalProps) {
             )}
           </section>
         </div>
+        )}
       </main>
     </div>
   );

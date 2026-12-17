@@ -7,6 +7,7 @@ interface HeaderProps {
 
 const NAV_LINKS = [
   { label: 'Packages', href: '#packages' },
+  { label: 'Finishes', href: '#finishes' },
   { label: 'Transformations', href: '#gallery' },
   { label: 'Consultation', href: '#consultation' },
   { label: 'Showrooms', href: '#showrooms' },

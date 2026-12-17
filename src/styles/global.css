@@ -2358,6 +2358,129 @@ a {
   }
 }
 
+/* Tactile Architectural Finishes Section */
+.finishes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.finishes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.finish-tile {
+  background-color: var(--hq-ink);
+  border: 1px solid rgba(250, 248, 244, 0.14);
+  border-radius: var(--radius);
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.finish-tile:hover {
+  border-color: rgba(250, 248, 244, 0.45);
+  transform: translateY(-2px);
+}
+
+.finish-tile--active {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1px var(--brass);
+}
+
+.finish-tile__plate {
+  height: 92px;
+  width: 100%;
+  border-bottom: 1px solid rgba(250, 248, 244, 0.12);
+}
+
+.finish-tile__meta {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finish-tile__code {
+  font-size: 10px;
+  color: var(--brass);
+}
+
+.finish-tile__name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+
+.finish-tile__family {
+  font-size: 11px;
+  color: rgba(250, 248, 244, 0.52);
+}
+
+.finish-preview {
+  background-color: var(--hq-ink);
+  border: 1px solid rgba(250, 248, 244, 0.16);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.finish-preview__plate {
+  position: relative;
+  height: 168px;
+  width: 100%;
+  border-bottom: 1px solid rgba(250, 248, 244, 0.14);
+}
+
+.finish-preview__badge {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  padding: 4px 10px;
+  background-color: rgba(18, 18, 18, 0.86);
+  color: var(--brass);
+  border: 1px solid rgba(242, 167, 27, 0.45);
+  border-radius: 2px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.finish-preview__body {
+  padding: 22px 24px 24px;
+}
+
+.finish-preview__specs {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(250, 248, 244, 0.12);
+}
+
+.finish-preview__row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+@media (max-width: 1024px) {
+  .finishes-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .finishes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

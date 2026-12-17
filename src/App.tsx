@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { PackagesSection } from './components/PackagesSection';
+import { FinishSwatchesSection } from './components/FinishSwatchesSection';
 import { GallerySection } from './components/GallerySection';
 import { ConsultationSection } from './components/ConsultationSection';
 import { Footer } from './components/Footer';
@@ -90,6 +91,8 @@ export function App() {
         <Hero onOpenConsultation={handleOpenGeneralConsultation} />
 
         <PackagesSection onBookPackage={handleBookPackage} />
+
+        <FinishSwatchesSection onBookConsultation={handleOpenGeneralConsultation} />
 
         <GallerySection
           projects={projects}
